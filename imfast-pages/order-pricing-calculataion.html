@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Courier Pricing Simulator (Client Ready)</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --text: #1e293b;
+            --desc: #64748b;
+        }
+
+        body {
+            font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            /* Left side wider for descriptions */
+            gap: 24px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .header {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            background: var(--card);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border-bottom: 4px solid var(--primary);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        h2 {
+            font-size: 1.1rem;
+            margin-top: 0;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            color: var(--primary);
+        }
+
+        h3 {
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #475569;
+            margin-top: 25px;
+            margin-bottom: 15px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 10px 20px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--text);
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+
+        .btn-secondary:hover {
+            background: #f1f5f9;
+        }
+
+        .card {
+            background: var(--card);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-wrapper {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+
+        .desc {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--desc);
+            margin-top: 4px;
+            font-style: italic;
+        }
+
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 1rem;
+            box-sizing: border-box;
+            background: #f8fafc;
+        }
+
+        input[type="number"]:focus,
+        select:focus {
+            background: #fff;
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .section-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        /* Result Styles */
+        .bill-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px dashed var(--border);
+        }
+
+        .bill-total {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid var(--text);
+            font-weight: 800;
+            font-size: 1.4rem;
+            color: var(--primary);
+        }
+
+        .rider-card {
+            margin-top: 20px;
+            background: #ecfdf5;
+            color: #065f46;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #10b981;
+            text-align: center;
+        }
+
+        .rider-amount {
+            font-size: 1.5rem;
+            font-weight: bold;
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <div>
+            <h1>📦 Courier Pricing Simulator</h1>
+            <small style="color: var(--desc);">Interactive tool to define app rates</small>
+        </div>
+        <div class="btn-group">
+            <input type="file" id="importFile" style="display: none;" accept=".json">
+            <button class="btn-secondary" onclick="document.getElementById('importFile').click()">📂 Load
+                Config</button>
+            <button class="btn-primary" onclick="exportConfig()">💾 Save Config</button>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <div class="card">
+            <h2>🛠️ Admin Configuration (Set Your Rates)</h2>
+            <form id="configForm">
+
+                <h3>1. Basic Trip Costs</h3>
+                <div class="section-grid">
+                    <div class="input-wrapper">
+                        <label>Base Fare (₹)</label>
+                        <input type="number" id="baseFare" value="40">
+                        <small class="desc">The minimum price to start any trip. Includes the Base Distance.</small>
+                    </div>
+                    <div class="input-wrapper">
+                        <label>Base Distance (km)</label>
+                        <input type="number" id="baseDist" value="2">
+                        <small class="desc">Distance given for "free" within the Base Fare.</small>
+                    </div>
+                    <div class="input-wrapper">
+                        <label>Per Km Rate (₹)</label>
+                        <input type="number" id="perKm" value="8">
+                        <small class="desc">Price charged for every km AFTER the Base Distance.</small>
+                    </div>
+                    <div class="input-wrapper">
+                        <label>Min Order Value (₹)</label>
+                        <input type="number" id="minOrder" value="40">
+                        <small class="desc">The absolute minimum bill amount allowed (Floor Price).</small>
+                    </div>
+                </div>
+
+                <h3>2. Traffic & Time Logic</h3>
+                <div class="section-grid">
+                    <div class="input-wrapper">
+                        <label>Traffic Buffer (Mins)</label>
+                        <input type="number" id="trafficBuffer" value="10">
+                        <small class="desc">Extra "Grace Minutes" added to Google's average time estimate.</small>
+                    </div>
+                    <div class="input-wrapper">
+                        <label>Traffic Surge (₹/min)</label>
+                        <input type="number" id="trafficRate" value="2">
+                        <small class="desc">Charged per minute ONLY if real time exceeds (Average + Buffer).</small>
+                    </div>
+                </div>
+
+                <h3>3. Weight Settings</h3>
+                <div class="section-grid">
+                    <div class="input-wrapper">
+                        <label>Base Weight (kg)</label>
+                        <input type="number" id="baseWeight" value="5">
+                        <small class="desc">Weight included for free in the Base Fare.</small>
+                    </div>
+                    <div class="input-wrapper">
+                        <label>Per Kg Rate (₹)</label>
+                        <input type="number" id="perKg" value="5">
+                        <small class="desc">Price charged for every kg AFTER the Base Weight.</small>
+                    </div>
+                </div>
+
+                <h3>4. Insurance & Fees</h3>
+                <div class="section-grid">
+                    <div class="input-wrapper">
+                        <label>Base Insurance Fee (₹)</label>
+                        <input type="number" id="baseIns" value="2">
+                        <small class="desc">Fixed fee charged on every insured order.</small>
+                    </div>
+                    <div class="input-wrapper">
+                        <label>Insurance % of Value</label>
+                        <input type="number" id="insPercent" value="1">
+                        <small class="desc">Percentage of the item's declared value charged as premium.</small>
+                    </div>
+                    <div class="input-wrapper">
+                        <label>Platform Commission (%)</label>
+                        <input type="number" id="platformFee" value="15">
+                        <small class="desc">Percentage of the fare kept by the App (deducted from Rider).</small>
+                    </div>
+                </div>
+
+                <h3>5. Waiting & Returns</h3>
+                <div class="section-grid">
+                    <div class="input-wrapper">
+                        <label>Free Waiting Time (mins)</label>
+                        <input type="number" id="freeWait" value="10">
+                        <small class="desc">Time rider waits for free at Pickup/Drop points.</small>
+                    </div>
+                    <div class="input-wrapper">
+                        <label>Paid Waiting Fee (₹/min)</label>
+                        <input type="number" id="paidWait" value="2">
+                        <small class="desc">Price per minute charged after free waiting time expires.</small>
+                    </div>
+                    <div class="input-wrapper">
+                        <label>Night Surge Multiplier</label>
+                        <input type="number" id="nightSurge" value="1.2" step="0.1">
+                        <small class="desc">Multiplies total bill (e.g., 1.2x = 20% extra) during night hours.</small>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div>
+            <div class="card" style="margin-bottom: 24px; border: 1px solid var(--border);">
+                <h2>📱 Test Scenario</h2>
+                <p style="color:var(--desc); margin-top:-15px; margin-bottom:20px;">Simulate a real trip to see costs.
+                </p>
+                <form id="testForm">
+                    <div class="section-grid">
+                        <div class="input-wrapper">
+                            <label>Total Distance (km)</label>
+                            <input type="number" id="tDist" value="12">
+                        </div>
+                        <div class="input-wrapper">
+                            <label>Package Weight (kg)</label>
+                            <input type="number" id="tWeight" value="8">
+                        </div>
+                    </div>
+
+                    <div class="section-grid">
+                        <div class="input-wrapper">
+                            <label>Google Avg Time (mins)</label>
+                            <input type="number" id="tAvgTime" value="30">
+                        </div>
+                        <div class="input-wrapper">
+                            <label>Real Traffic Time (mins)</label>
+                            <input type="number" id="tRealTime" value="50">
+                        </div>
+                    </div>
+
+                    <div class="input-wrapper">
+                        <label>Item Value (for Insurance) ₹</label>
+                        <input type="number" id="tValue" value="2000">
+                    </div>
+
+                    <div class="input-wrapper">
+                        <label>Waiting Time (mins)</label>
+                        <input type="number" id="tWait" value="15">
+                    </div>
+
+                    <div class="input-wrapper">
+                        <label>Trip Status</label>
+                        <select id="tCancel">
+                            <option value="none">Normal Completed Trip</option>
+                            <option value="immediate">Cancelled Immediately (Free)</option>
+                            <option value="assigned">Cancelled After Assign (Base Fare)</option>
+                            <option value="arrived">Cancelled After Arrival (Base+Wait)</option>
+                        </select>
+                    </div>
+
+                    <div style="margin-top: 15px; background: #f1f5f9; padding: 15px; border-radius: 8px;">
+                        <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                            <input type="checkbox" id="tReturn" style="width:auto; height:20px;">
+                            <span>Return Trip (RTO)?</span>
+                        </label>
+                        <small class="desc" style="margin-left: 30px;">Receiver unavailable, return to sender.</small>
+
+                        <label style="display:flex; align-items:center; gap:10px; cursor:pointer; margin-top:10px;">
+                            <input type="checkbox" id="tNight" style="width:auto; height:20px;">
+                            <span>Night Shift (10PM - 6AM)?</span>
+                        </label>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card" style="background: #fff; border: 2px solid var(--border);">
+                <h2>💰 Price Breakdown</h2>
+                <div id="breakdown">
+                </div>
+
+                <div class="bill-total">
+                    <span>Customer Bill</span>
+                    <span id="finalTotal">₹ 0.00</span>
+                </div>
+                <div style="text-align: right; font-size: 0.9rem; color: #64748b;">(Includes 18% GST)</div>
+
+                <div class="rider-card">
+                    <span style="font-size: 0.9rem; opacity: 0.8;">Rider Earnings</span>
+                    <span class="rider-amount" id="riderShare">₹ 0.00</span>
+                    <div style="font-size: 0.75rem; margin-top: 5px; opacity: 0.7;">
+                        (Trip Total - Insurance - 15% Comm)
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. GET ALL INPUT ELEMENTS ---
+        const getVal = (id) => parseFloat(document.getElementById(id).value) || 0;
+        const getCheck = (id) => document.getElementById(id).checked;
+
+        // --- 2. CALCULATION LOGIC ---
+        function calculate() {
+            // Admin Config
+            const baseFare = getVal('baseFare');
+            const baseDist = getVal('baseDist');
+            const perKm = getVal('perKm');
+            const minOrder = getVal('minOrder');
+
+            const trafficBuffer = getVal('trafficBuffer');
+            const trafficRate = getVal('trafficRate');
+
+            const baseWeight = getVal('baseWeight');
+            const perKg = getVal('perKg');
+
+            const baseIns = getVal('baseIns');
+            const insPercent = getVal('insPercent');
+
+            const freeWait = getVal('freeWait');
+            const paidWait = getVal('paidWait');
+            const nightMult = getVal('nightSurge');
+
+            const gstRate = 18; // Fixed 18%
+            const platformComm = getVal('platformFee');
+
+            // Test Inputs
+            const dist = getVal('tDist');
+            const weight = getVal('tWeight');
+            const avgTime = getVal('tAvgTime');
+            const realTime = getVal('tRealTime');
+            const itemValue = getVal('tValue');
+            const waitTime = getVal('tWait');
+            const cancelStatus = document.getElementById('tCancel').value;
+            const isReturn = getCheck('tReturn');
+            const isNight = getCheck('tNight');
+
+            let breakdownHtml = "";
+            let subtotal = 0;
+            let insCost = 0; // Track insurance separately for rider calc
+
+            // --- CANCELLATION LOGIC ---
+            if (cancelStatus !== 'none') {
+                if (cancelStatus === 'immediate') {
+                    subtotal = 0;
+                    breakdownHtml += row("Cancellation (Immediate)", "Free");
+                } else if (cancelStatus === 'assigned') {
+                    subtotal = baseFare;
+                    breakdownHtml += row("Cancellation (Rider Assigned)", baseFare);
+                } else if (cancelStatus === 'arrived') {
+                    let wFee = Math.max(0, (waitTime - freeWait) * paidWait);
+                    subtotal = baseFare + wFee;
+                    breakdownHtml += row("Cancellation (Base Fare)", baseFare);
+                    if (wFee > 0) breakdownHtml += row(`Waiting Fee (${waitTime} mins)`, wFee);
+                }
+            } else {
+                // --- NORMAL TRIP LOGIC ---
+
+                // 1. Distance
+                let distCost = 0;
+                if (dist > baseDist) {
+                    distCost = (dist - baseDist) * perKm;
+                }
+
+                if (isReturn) {
+                    distCost = (distCost + baseFare) + distCost;
+                    breakdownHtml += row("Trip Type", "Return (RTO) - 2x Charge");
+                } else {
+                    distCost += baseFare;
+                }
+
+                breakdownHtml += row(`Distance Fare (${dist} km)`, distCost);
+                subtotal += distCost;
+
+                // 2. Traffic / Time
+                let trafficCost = 0;
+                let threshold = avgTime + trafficBuffer;
+                if (realTime > threshold) {
+                    let extraMins = realTime - threshold;
+                    trafficCost = extraMins * trafficRate;
+                    breakdownHtml += row(`Traffic Surge (+${extraMins.toFixed(0)} mins)`, trafficCost);
+                }
+                subtotal += trafficCost;
+
+                // 3. Weight
+                let weightCost = 0;
+                if (weight > baseWeight) {
+                    weightCost = (weight - baseWeight) * perKg;
+                    breakdownHtml += row(`Heavy Weight (${weight} kg)`, weightCost);
+                }
+                subtotal += weightCost;
+
+                // 4. Insurance (Tracked Separately for Rider Share)
+                if (itemValue > 0) {
+                    insCost = baseIns + (itemValue * (insPercent / 100));
+                    breakdownHtml += row("Insurance", insCost);
+                }
+                subtotal += insCost;
+
+                // 5. Waiting
+                let waitCost = 0;
+                if (waitTime > freeWait) {
+                    waitCost = (waitTime - freeWait) * paidWait;
+                    breakdownHtml += row(`Waiting Fee (${waitTime} mins)`, waitCost);
+                }
+                subtotal += waitCost;
+
+                // 6. Night Surge
+                if (isNight) {
+                    let surgeAmt = subtotal * (nightMult - 1);
+                    subtotal = subtotal * nightMult;
+                    breakdownHtml += row(`Night Surge (${((nightMult - 1) * 100).toFixed(0)}%)`, surgeAmt);
+                }
+            }
+
+            // Min Order Check
+            if (subtotal < minOrder && cancelStatus === 'none') {
+                breakdownHtml += row("Min Order Adjustment", minOrder - subtotal);
+                subtotal = minOrder;
+            }
+
+            // GST
+            let gstAmt = subtotal * (gstRate / 100);
+            let total = subtotal + gstAmt;
+
+            // Render
+            document.getElementById('breakdown').innerHTML = breakdownHtml +
+                `<div class="bill-row" style="border-top: 1px solid #ddd; margin-top:5px;">
+                    <span>Subtotal</span><span>₹ ${subtotal.toFixed(2)}</span>
+                </div>
+                <div class="bill-row">
+                    <span>GST (18%)</span><span>₹ ${gstAmt.toFixed(2)}</span>
+                </div>`;
+
+            document.getElementById('finalTotal').innerText = `₹ ${total.toFixed(2)}`;
+
+            // --- RIDER EARNING LOGIC ---
+            // Rider gets (Subtotal - Insurance) * (1 - Comm%)
+            let commissionableAmount = Math.max(0, subtotal - insCost);
+            let riderTakeHome = commissionableAmount * (1 - (platformComm / 100));
+
+            document.getElementById('riderShare').innerText = `₹ ${riderTakeHome.toFixed(2)}`;
+        }
+
+        function row(label, val) {
+            let v = typeof val === 'number' ? `₹ ${val.toFixed(2)}` : val;
+            return `<div class="bill-row"><span>${label}</span><span>${v}</span></div>`;
+        }
+
+        // --- 3. IMPORT / EXPORT LOGIC ---
+        function exportConfig() {
+            const inputs = document.querySelectorAll('input, select');
+            let data = {};
+            inputs.forEach(el => {
+                // Don't save Test inputs, only admin config
+                if (el.closest('#configForm')) {
+                    if (el.type === 'checkbox') data[el.id] = el.checked;
+                    else data[el.id] = el.value;
+                }
+            });
+
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'courier-pricing-rates.json';
+            a.click();
+        }
+
+        document.getElementById('importFile').addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    for (const key in data) {
+                        const el = document.getElementById(key);
+                        if (el) {
+                            if (el.type === 'checkbox') el.checked = data[key];
+                            else el.value = data[key];
+                        }
+                    }
+                    calculate();
+                    alert("Rates Loaded Successfully!");
+                } catch (err) {
+                    alert("Error loading file: " + err);
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        // --- 4. INITIALIZATION ---
+        // Add event listeners
+        document.querySelectorAll('input, select').forEach(el => {
+            el.addEventListener('input', calculate);
+            el.addEventListener('change', calculate);
+        });
+
+        calculate();
+    </script>
+</body>
+
+</html>
